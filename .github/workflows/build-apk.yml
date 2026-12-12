@@ -14,14 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Zip dosyasini ac
+      - name: Zip dosyasini indir ve ac
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ZIP=$(ls *.zip | head -1)
-          echo "Kullanilan zip: $ZIP"
+          API="https://api.github.com/repos/${{ github.repository }}/contents"
+          NAME=$(curl -sfL -H "Authorization: Bearer $GH_TOKEN" "$API/" | jq -r '.[] | select(.name|endswith(".zip")) | .name' | head -1)
+          echo "Bulunan zip: $NAME"
+          test -n "$NAME"
+          ENC=$(jq -rn --arg n "$NAME" '$n|@uri')
+          curl -sfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" "$API/$ENC" -o p.zip
+          ls -la p.zip
           mkdir extracted
-          unzip -q "$ZIP" -d extracted
+          unzip -q p.zip -d extracted
           D=$(ls -d extracted/*/ | head -1)
           mv "$D" app
           ls app
